@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Путь домой | Интерактивная новелла</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #d4e8d4 0%, #b8d9b0 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 700px;
+            width: 100%;
+            background: white;
+            border-radius: 48px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .game-header {
+            background: #2d5a2c;
+            padding: 20px 28px;
+            color: white;
+        }
+
+        .game-title {
+            font-size: 1.6rem;
+            font-weight: 600;
+        }
+
+        .game-title span {
+            background: #6fbf4c;
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 40px;
+            margin-left: 12px;
+        }
+
+        .scene-area {
+            padding: 28px 28px;
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scene-text {
+            background: #f0f9ec;
+            padding: 24px;
+            border-radius: 32px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #1f3e1f;
+            margin-bottom: 24px;
+            border: 1px solid #bddbaf;
+        }
+
+        .action-detail {
+            background: #e2f3db;
+            padding: 12px 20px;
+            border-radius: 28px;
+            font-size: 0.95rem;
+            color: #2d5a2c;
+            margin-bottom: 20px;
+            font-style: italic;
+            border-left: 4px solid #6fbf4c;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .choice-btn {
+            background: #f0f9ec;
+            border: 2px solid #bddbaf;
+            border-radius: 60px;
+            padding: 14px 22px;
+            font-size: 1rem;
+            text-align: left;
+            font-weight: 500;
+            color: #2d5a2c;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:hover {
+            background: #e2f3db;
+            border-color: #8fc47c;
+            transform: translateX(4px);
+        }
+
+        .restart-btn {
+            background: #2d5a2c;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .restart-btn:hover {
+            background: #1f421e;
+        }
+
+        .footer {
+            background: #f8faf8;
+            padding: 12px 28px;
+            font-size: 0.7rem;
+            color: #6f8f6a;
+            text-align: center;
+            border-top: 1px solid #e2ede0;
+        }
+
+        @media (max-width: 550px) {
+            .scene-text {
+                font-size: 0.95rem;
+                padding: 18px;
+            }
+            .choice-btn {
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="app">
+    <div class="game-header">
+        <div class="game-title">
+            Путь домой
+            <span>интерактивная новелла</span>
+        </div>
+    </div>
+    
+    <div class="scene-area">
+        <div class="scene-text">{{ currentScene.text }}</div>
+        <div class="action-detail" v-if="currentScene.action">{{ currentScene.action }}</div>
+        
+        <div class="choices" v-if="!isEnding">
+            <button v-for="(choice, idx) in currentScene.choices" :key="idx" 
+                    class="choice-btn" @click="makeChoice(choice.nextScene, choice.actionText)">
+                {{ choice.text }}
+            </button>
+        </div>
+        
+        <button v-if="isEnding" class="restart-btn" @click="restartGame">
+            🎮 Пройти заново
+        </button>
+    </div>
+    
+    <div class="footer">
+        Каждое твоё решение меняет путь
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+<script>
+    // Сцены новеллы
+    const scenes = {
+        // Начало: идёт по тротуару
+        start: {
+            text: "🚶‍♂️ Ты идёшь по тротуару. Солнце светит, день отличный. Вдруг ты замечаешь дерево, а на нём — маленький котёнок. Он жалобно мяукает и не может слезть.",
+            action: "",
+            choices: [
+                { text: "🐱 Снять котёнка с дерева", nextScene: "catRescue", actionText: "Ты подходишь к дереву, залезаешь на него, осторожно снимаешь котёнка, слезаешь и ставишь его на землю." },
+                { text: "😕 Пройти мимо", nextScene: "catIgnore", actionText: "Ты решаешь не вмешиваться и идёшь дальше." }
+            ]
+        },
+        
+        // Сцена: котёнок спасён
+        catRescue: {
+            text: "Котёнок стоит на земле, счастливо мурлычет. Ты идёшь дальше по тротуару.",
+            action: "🧗 Ты подошёл к дереву, залез на него, снял котёнка, слез и поставил его на землю.",
+            choices: [
+                { text: "🚶‍♂️ Идти дальше", nextScene: "trashStart", actionText: "Ты продолжаешь путь." }
+            ]
+        },
+        
+        // Сцена: котёнок не спасён
+        catIgnore: {
+            text: "Ты проходишь мимо дерева. Котёнок продолжает мяукать. Ты идёшь дальше по тротуару.",
+            action: "🚶‍♂️ Ты решил пройти мимо и не вмешиваться.",
+            choices: [
+                { text: "🚶‍♂️ Идти дальше", nextScene: "trashStart", actionText: "Ты продолжаешь путь." }
+            ]
+        },
+        
+        // Сцена: мусор у бака
+        trashStart: {
+            text: "Ты подходишь к мусорному баку. Рядом валяется мусор, а неподалёку стоит скамейка.",
+            action: "🗑️ Перед тобой мусор, который кто-то не донёс до бака.",
+            choices: [
+                { text: "♻️ Собрать мусор и выбросить", nextScene: "trashPickup", actionText: "Ты подходишь к мусорке, берёшь мусор и кидаешь его в мусорный бак." },
+                { text: "🚶‍♂️ Пройти мимо", nextScene: "trashPass", actionText: "Ты решаешь пройти мимо и не обращать внимания." }
+            ]
+        },
+        
+        // Сцена: мусор собрали
+        trashPickup: {
+            text: "Ты выбросил мусор. Теперь здесь чисто. Ты идёшь дальше к магазину.",
+            action: "🗑️ Ты подошёл к мусорке, взял мусор и кинул его в бак.",
+            choices: [
+                { text: "🏪 Идти в магазин", nextScene: "shop", actionText: "Ты направляешься в магазин." }
+            ]
+        },
+        
+        // Сцена: мусор не собрали
+        trashPass: {
+            text: "Ты проходишь мимо мусора. Он так и остаётся лежать у бака. Ты идёшь дальше к магазину.",
+            action: "🚶‍♂️ Ты прошёл мимо, не убрав мусор.",
+            choices: [
+                { text: "🏪 Идти в магазин", nextScene: "shop", actionText: "Ты направляешься в магазин." }
+            ]
+        },
+        
+        // Сцена: магазин
+        shop: {
+            text: "Ты заходишь в магазин. Берёшь пакет молока, подходишь к кассе. Кассир пробивает товар, ты оплачиваешь покупку и выходишь из магазина.",
+            action: "🥛 Ты купил молоко и вышел из магазина.",
+            choices: [
+                { text: "🏠 Идти домой", nextScene: "wayHomeStart", actionText: "Ты идёшь обратно по знакомой дороге." }
+            ]
+        },
+        
+        // Путь домой — начало
+        wayHomeStart: {
+            text: "Ты возвращаешься домой. Впереди — мусорный бак, где ты был ранее.",
+            action: "",
+            choices: [
+                { text: "👀 Посмотреть, что изменилось", nextScene: "wayHomeTrash", actionText: "" }
+            ]
+        }
+    };
+    
+    // Динамические сцены (зависят от выборов)
+    function getTrashScene(trashPicked) {
+        if (trashPicked) {
+            return {
+                text: "Ты подходишь к мусорному баку. Три подростка сидят на скамейке и смотрят в телефоны. Мусора рядом нет — чисто.",
+                action: "🧑‍🤝‍🧑 Три подростка сидят, уткнувшись в телефоны.",
+                nextScene: "wayHomeCat"
+            };
+        } else {
+            return {
+                text: "Ты подходишь к мусорному баку. Три подростка сидят у бака и собирают разбросанный мусор, весело общаясь между собой. Они заметили, что кто-то насорил, и решили убрать.",
+                action: "🧑‍🤝‍🧑 Подростки убирают мусор и общаются. Им не всё равно!",
+                nextScene: "wayHomeCat"
+            };
+        }
+    }
+    
+    function getCatScene(catRescued) {
+        if (catRescued) {
+            return {
+                text: "Ты подходишь к дереву, где был котёнок. Маленькая девочка держит его в руках, обнимает и гладит. Котёнок довольно мурлычет. Девочка счастлива, что её питомец нашёлся.",
+                action: "👧 Девочка обнимает котёнка — он в безопасности!",
+                nextScene: "final"
+            };
+        } else {
+            return {
+                text: "Ты подходишь к дереву, где был котёнок. Маленькая девочка лезет по дереву, пытаясь снять котёнка. Она немного волнуется, но старается помочь. Котёнок испуганно жмётся к ветке.",
+                action: "👧 Девочка лезет на дерево, чтобы спасти котёнка. Рискованно, но она не проходит мимо.",
+                nextScene: "final"
+            };
+        }
+    }
+    
+    new Vue({
+        el: '#app',
+        data: {
+            currentSceneId: 'start',
+            catRescued: false,
+            trashPicked: false,
+            isEnding: false,
+            currentAction: ""
+        },
+        computed: {
+            currentScene() {
+                // Динамические сцены
+                if (this.currentSceneId === 'wayHomeTrash') {
+                    let trashScene = getTrashScene(this.trashPicked);
+                    return {
+                        text: trashScene.text,
+                        action: trashScene.action,
+                        choices: [{ text: "Идти дальше", nextScene: trashScene.nextScene, actionText: "Ты идёшь дальше." }]
+                    };
+                }
+                if (this.currentSceneId === 'wayHomeCat') {
+                    let catScene = getCatScene(this.catRescued);
+                    return {
+                        text: catScene.text,
+                        action: catScene.action,
+                        choices: [{ text: "Идти домой", nextScene: catScene.nextScene, actionText: "Ты направляешься к дому." }]
+                    };
+                }
+                if (this.currentSceneId === 'final') {
+                    this.isEnding = true;
+                    return {
+                        text: "🏠 Ты заходишь в прихожую. Ставишь пакет молока на пол. Поворачиваешься и смотришь прямо перед собой. Твой путь завершён. Каждый выбор сделал эту историю особенной.",
+                        action: "🥛 Молоко стоит на полу. Ты смотришь на зрителя.",
+                        choices: []
+                    };
+                }
+                
+                let scene = scenes[this.currentSceneId];
+                if (scene) {
+                    return scene;
+                }
+                return { text: "Ошибка", action: "", choices: [] };
+            }
+        },
+        methods: {
+            makeChoice(nextSceneId, actionText) {
+                // Запоминаем выборы
+                if (this.currentSceneId === 'catRescue') {
+                    this.catRescued = true;
+                }
+                if (this.currentSceneId === 'catIgnore') {
+                    this.catRescued = false;
+                }
+                if (this.currentSceneId === 'trashPickup') {
+                    this.trashPicked = true;
+                }
+                if (this.currentSceneId === 'trashPass') {
+                    this.trashPicked = false;
+                }
+                
+                this.currentSceneId = nextSceneId;
+                if (actionText) {
+                    this.currentAction = actionText;
+                }
+                
+                // Проверяем конец
+                if (this.currentSceneId === 'final') {
+                    this.isEnding = true;
+                }
+            },
+            restartGame() {
+                this.currentSceneId = 'start';
+                this.catRescued = false;
+                this.trashPicked = false;
+                this.isEnding = false;
+                this.currentAction = "";
+            }
+        }
+    });
+</script>
+</body>
+</html>
